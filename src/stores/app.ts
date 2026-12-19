@@ -17,7 +17,6 @@ import {
   RequestCommandId,
   ResponseCommandId,
   Utils,
-  instantiateClient,
   type HeartbeatData,
   type NiimbotAbstractClient,
   type PrinterInfo,
@@ -28,6 +27,7 @@ import { LocalStoragePersistence, writablePersisted } from "$/utils/persistence"
 import { APP_CONFIG_DEFAULTS, CSV_DEFAULT, OBJECT_DEFAULTS_TEXT } from "$/defaults";
 import z from "zod";
 import { FileUtils } from "$/utils/file_utils";
+import { createPrinterClient } from "$/utils/desktop_bridge";
 
 export const fontCache = writable<string[]>([OBJECT_DEFAULTS_TEXT.fontFamily]);
 export const appConfig = writablePersisted<AppConfig>("config", AppConfigSchema, APP_CONFIG_DEFAULTS);
@@ -68,7 +68,7 @@ export const initClient = (connectionType: ConnectionType) => {
         prevClient.disconnect();
       }
 
-      newClient = instantiateClient(connectionType);
+      newClient = createPrinterClient(connectionType);
 
       const conf = get(appConfig);
 

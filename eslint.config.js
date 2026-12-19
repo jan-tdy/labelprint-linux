@@ -31,7 +31,7 @@ export default defineConfig(
       },
     },
     {
-      ignores: ["dist/", "capacitor/"],
+      ignores: ["dist/", "niimblue_linux/", "node_modules/"],
     },
     {
       rules: {

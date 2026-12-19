@@ -1,13 +1,5 @@
 <script lang="ts">
-  import {
-  AutoShutdownTime,
-    LabelType,
-    NiimbotCapacitorBleClient,
-    ResolutionClass,
-    SoundSettingsItemType,
-    Utils,
-    type AvailableTransports,
-  } from "@mmote/niimbluelib";
+  import { AutoShutdownTime, LabelType, ResolutionClass, SoundSettingsItemType } from "@mmote/niimbluelib";
   import {
     printerClient,
     connectedPrinterName,
@@ -30,9 +22,26 @@
   import type { MaterialIcon } from "material-icons";
   import FirmwareUpdater from "$/components/basic/FirmwareUpdater.svelte";
   import PrinterVerboseInfo from "$/components/dialogs/PrinterVerboseInfo.svelte";
+  import {
+    DesktopBridgeError,
+    NiimbotDesktopClient,
+    detectTransports,
+    type TransportSupport,
+  } from "$/utils/desktop_bridge";
 
   let connectionType = $state<ConnectionType>("bluetooth");
-  let featureSupport = $state<AvailableTransports>({ webBluetooth: false, webSerial: false, capacitorBle: false });
+  let featureSupport = $state<TransportSupport>({
+    webBluetooth: false,
+    webSerial: false,
+    desktopBle: false,
+    desktopSerial: false,
+  });
+  let anyTransport = $derived(
+    featureSupport.webBluetooth ||
+      featureSupport.webSerial ||
+      featureSupport.desktopBle ||
+      featureSupport.desktopSerial,
+  );
   let verboseInfoShow = $state<boolean>(false);
 
   const percentage = (cur?: number, total?: number) => {
@@ -48,14 +57,16 @@
     connectionState.set("connecting");
 
     try {
-      if ($printerClient instanceof NiimbotCapacitorBleClient && $automation?.autoConnectDeviceId !== undefined) {
-        await $printerClient.connect({ deviceId: $automation.autoConnectDeviceId });
+      if ($printerClient instanceof NiimbotDesktopClient && $automation?.autoConnectDeviceId !== undefined) {
+        await $printerClient.connect({ address: $automation.autoConnectDeviceId });
       } else {
         await $printerClient.connect();
       }
     } catch (e) {
       connectionState.set("disconnected");
-      Toasts.error(e);
+      if (!(e instanceof DesktopBridgeError && e.cancelled)) {
+        Toasts.error(e);
+      }
     }
   };
 
@@ -112,24 +123,36 @@
     }
   };
 
+  const isSupported = (c: ConnectionType): boolean => {
+    switch (c) {
+      case "bluetooth":
+        return featureSupport.webBluetooth;
+      case "serial":
+        return featureSupport.webSerial;
+      case "desktop-ble":
+        return featureSupport.desktopBle;
+      case "desktop-serial":
+        return featureSupport.desktopSerial;
+    }
+  };
+
   onMount(() => {
-    featureSupport = Utils.getAvailableTransports();
+    void (async () => {
+      featureSupport = await detectTransports();
 
-    connectionType = LocalStoragePersistence.loadLastConnectionType() ?? "bluetooth";
+      const preferred: ConnectionType[] = ["desktop-ble", "desktop-serial", "bluetooth", "serial"];
+      const saved = LocalStoragePersistence.loadLastConnectionType();
 
-    if (!featureSupport.capacitorBle && connectionType === "capacitor-ble") {
-      connectionType = "bluetooth";
-    }
-    if (!featureSupport.webSerial && connectionType === "serial") {
-      connectionType = "bluetooth";
-    }
-    if (!featureSupport.webBluetooth && connectionType === "bluetooth" && featureSupport.capacitorBle) {
-      connectionType = "capacitor-ble";
-    }
+      if (saved !== null && isSupported(saved)) {
+        connectionType = saved;
+      } else {
+        connectionType = preferred.find(isSupported) ?? "bluetooth";
+      }
 
-    if ($automation !== undefined && $automation.autoConnect && connectionType === "capacitor-ble") {
-      onConnectClicked();
-    }
+      if ($automation !== undefined && $automation.autoConnect && connectionType === "desktop-ble") {
+        onConnectClicked();
+      }
+    })();
   });
 </script>
 
@@ -325,13 +348,22 @@
         {$tr("connector.serial")}
       </button>
     {/if}
-    {#if featureSupport.capacitorBle}
+    {#if featureSupport.desktopBle}
       <button
         disabled={$connectionState === "connecting"}
-        class="btn text-nowrap {connectionType === 'capacitor-ble' ? 'btn-light' : 'btn-outline-secondary'}"
-        onclick={() => switchConnectionType((connectionType = "capacitor-ble"))}>
+        class="btn text-nowrap {connectionType === 'desktop-ble' ? 'btn-light' : 'btn-outline-secondary'}"
+        onclick={() => switchConnectionType("desktop-ble")}>
+        <MdIcon icon="bluetooth" />
+        {$tr("connector.bluetooth")}
+      </button>
+    {/if}
+    {#if featureSupport.desktopSerial}
+      <button
+        disabled={$connectionState === "connecting"}
+        class="btn text-nowrap {connectionType === 'desktop-serial' ? 'btn-light' : 'btn-outline-secondary'}"
+        onclick={() => switchConnectionType("desktop-serial")}>
         <MdIcon icon="usb" />
-        Capacitor BLE
+        {$tr("connector.serial")}
       </button>
     {/if}
   {/if}
@@ -339,8 +371,7 @@
   {#if $connectionState !== "connected"}
     <button
       class="btn btn-primary"
-      disabled={$connectionState === "connecting" ||
-        (!featureSupport.capacitorBle && !featureSupport.webBluetooth && !featureSupport.webSerial)}
+      disabled={$connectionState === "connecting" || !anyTransport}
       onclick={onConnectClicked}>
       <MdIcon icon="power" />
     </button>
