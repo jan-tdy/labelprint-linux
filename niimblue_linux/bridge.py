@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional, Union
 from PyQt6.QtCore import QObject, pyqtSignal, pyqtSlot
 from PyQt6.QtWidgets import QWidget
 
-from . import util
+from . import deps, util
 from .aioloop import AsyncLoop
 from .ble import BleTransport
 from .serial_port import SerialTransport
@@ -92,7 +92,7 @@ class Bridge(QObject):
 
     def _ble_connect(self, req_id: str, args: dict) -> None:
         if not util.module_available("bleak"):
-            raise TransportError("Bluetooth LE needs the 'bleak' package (pip install bleak).")
+            raise TransportError(f"Bluetooth LE needs the 'bleak' package. {deps.install_hint('bleak')}")
         address = args.get("address")
         if isinstance(address, str) and address:
             name = args.get("name") if isinstance(args.get("name"), str) else ""
@@ -105,7 +105,7 @@ class Bridge(QObject):
 
     def _serial_connect(self, req_id: str, args: dict) -> None:
         if not util.module_available("serial"):
-            raise TransportError("USB serial needs the 'pyserial' package (pip install pyserial).")
+            raise TransportError(f"USB serial needs the 'pyserial' package. {deps.install_hint('serial')}")
         path = args.get("path")
         if isinstance(path, str) and path:
             self._start_serial(req_id, SerialPortInfo(device=path))

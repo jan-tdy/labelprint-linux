@@ -12,17 +12,12 @@ pytest.importorskip("PyQt6.QtWidgets")
 pytest.importorskip("serial")
 pty = pytest.importorskip("pty")
 
-from PyQt6.QtCore import QCoreApplication, QObject, pyqtSignal  # noqa: E402
+from PyQt6.QtCore import QObject, pyqtSignal  # noqa: E402
 
 from niimblue_linux import util  # noqa: E402
 from niimblue_linux.bridge import Bridge  # noqa: E402
 
 from . import fakes  # noqa: E402
-
-
-@pytest.fixture(scope="module")
-def qapp():
-    return QCoreApplication.instance() or QCoreApplication([])
 
 
 class Harness:
