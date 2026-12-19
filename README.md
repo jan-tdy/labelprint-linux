@@ -56,8 +56,11 @@ Package names vary by distribution; pip works everywhere. If you prefer distro p
 are `python3-pyqt6`, `python3-pyqt6.qtwebengine`, `python3-pyqt6.qtwebchannel`, `python3-pyqt6.qtsvg`, `python3-bleak`
 and `python3-serial`. The shell is tested with PyQt6-WebEngine 6.6 and 6.12; older Qt (e.g. Debian 12's 6.4) may work but is not tested.
 
-Known limitation: printing to an ordinary system printer (the editor's `window.print()` path) is not wired up yet. Label
-printing to NIIMBOT printers, PNG/JSON export and all file dialogs work.
+Printing to an ordinary system printer or to a PDF file (the print preview's *Print with OS printer* button, i.e. the
+editor's `window.print()`) opens Qt's standard print dialog (CUPS printers, *Print to File (PDF)*); errors are shown in a
+message box. This needs `QtPrintSupport`, which ships with PyQt6 and Debian/Ubuntu's `python3-pyqt6`. The print path is
+tested headless by printing to a PDF file (run locally with Qt 6.6, 6.7, 6.8, 6.9 and 6.12), but has not been tried with a
+physical printer yet - please report problems together with your printer model and Qt version.
 
 To add a launcher to your application menu (and remove it again):
 

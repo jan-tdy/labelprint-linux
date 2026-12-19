@@ -7,6 +7,7 @@ Linux desktop fork of NiimBlue ([jan-tdy/labelprint-linux](https://github.com/ja
 * Ship the editor as a prebuilt bundle in `niimblue_linux/www`; add GitHub Action that rebuilds it on pull requests.
 * Add `codemaster-metadata.json`, so the app is listed in Jadiv Code Master (id `niimblue-linux`).
 * Add `install-launcher.sh` for an application menu entry.
+* Printing with the OS printer (`window.print()`) opens the system print dialog (printer or PDF file) instead of doing nothing.
 * Remove the Windows (Tauri) and Android (Capacitor) standalone apps, Docker image, gitea workflows and web deployment.
 
 # 2026.10.1
