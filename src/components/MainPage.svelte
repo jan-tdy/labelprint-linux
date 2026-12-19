@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { Utils } from "@mmote/niimbluelib";
   import BrowserWarning from "$/components/basic/BrowserWarning.svelte";
   import LabelDesigner from "$/components/LabelDesigner.svelte";
   import PrinterConnector from "$/components/PrinterConnector.svelte";
@@ -16,8 +15,6 @@
   // eslint-disable-next-line no-undef
   const buildDate = __BUILD_DATE__;
 
-  let isStandalone = Utils.getAvailableTransports().capacitorBle || "__TAURI__" in window;
-
   let debugStuffShow = $state<boolean>(false);
 </script>
 
@@ -26,7 +23,7 @@
     <div class="row align-items-center mb-3">
       <div class="col">
         <h1 class="title">
-          <span class="niim">Niim</span><span class="blue">Blue{isStandalone ? "s" : ""}</span>
+          <span class="niim">Niim</span><span class="blue">Blue</span>
         </h1>
       </div>
       <div class="col-md-3">
@@ -55,20 +52,21 @@
       </select>
     </div>
     <div>
-      {#if appVersion}
-        <a class="text-secondary" href="https://github.com/MultiMote/niimblue/releases/tag/{appVersion}">
-          {appVersion}
+      {#if appCommit}
+        <a class="text-secondary" href="https://github.com/jan-tdy/labelprint-linux/commit/{appCommit}">
+          {appVersion} ({appCommit.slice(0, 6)})
         </a>
-      {:else if appCommit}
-        <a class="text-secondary" href="https://github.com/MultiMote/niimblue/commit/{appCommit}">
-          {appCommit.slice(0, 6)}
-        </a>
+      {:else if appVersion}
+        <a class="text-secondary" href="https://github.com/jan-tdy/labelprint-linux">{appVersion}</a>
       {/if}
-      {$tr("main.built")}
-      {buildDate}
+      {#if buildDate}
+        {$tr("main.built")}
+        {buildDate}
+      {/if}
     </div>
     <div>
-      <a class="text-secondary" href="https://github.com/MultiMote/niimblue">{$tr("main.code")}</a>
+      <a class="text-secondary" href="https://github.com/jan-tdy/labelprint-linux">{$tr("main.code")}</a>
+      <span>&middot; fork of <a class="text-secondary" href="https://github.com/MultiMote/niimblue">MultiMote/niimblue</a></span>
       <button class="text-secondary btn btn-link p-0" onclick={() => debugStuffShow = true}>
         <MdIcon icon="bug_report" />
       </button>

@@ -10,7 +10,7 @@ assignees: ''
 ### Printer info
 
 <details>
-<summary>info from niimbue</summary>
+<summary>info from NiimBlue</summary>
 
 ```
 *contents of "gear" menu near printer connector*
@@ -20,12 +20,19 @@ assignees: ''
 *if you can't connect, just write your model here*
 
 ### Transport
-? Bluetooth (what adapter are you using?)
+? Bluetooth LE (which adapter / BlueZ version?)
 ? Serial (USB)
 
-### Browser console logs
+### System
 
-*press F12 and copy "Console" tab contents*
+* Distribution and version:
+* Installed via: Jadiv Code Master / git clone
+* `python3 main.py --version`:
+* PyQt6-WebEngine version (`pip show PyQt6-WebEngine`):
+
+### Logs
+
+*run `python3 main.py --debug` in a terminal and paste what it prints*
 
 <details>
 <summary>logs</summary>

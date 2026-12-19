@@ -1,14 +1,16 @@
 {
-	"name": "niimblue",
+	"name": "niimblue-linux",
 	"private": true,
 	"type": "module",
-	"version": "2026.10.0",
+	"version": "2026.10.1",
 	"scripts": {
 		"dev-check": "npm run sv-check && npm run dev",
 		"dev": "vite",
 		"dev-local-lib": "vite --force",
 		"build": "vite build",
 		"build-rel": "vite build --base=./",
+		"build:app": "vite build --base=./ --outDir niimblue_linux/www --emptyOutDir",
+		"app": "npm run build:app && python3 main.py",
 		"preview": "vite preview",
 		"sv-check": "svelte-check --tsconfig ./tsconfig.json",
 		"gen-mdi-list": "node gen-mdi-list.mjs > src/styles/mdi_icons.ts",
@@ -16,9 +18,6 @@
 		"format-all": "prettier --write \"src/**/*.{ts,svelte}\" \"!src/styles/mdi_icons.ts\""
 	},
 	"dependencies": {
-		"@capacitor/core": "^8.4.1",
-		"@capacitor/filesystem": "^8.1.2",
-		"@capacitor/share": "^8.0.1",
 		"@fontsource-variable/noto-sans": "^5.2.10",
 		"@formatjs/intl-localematcher": "^0.8.10",
 		"@mmote/niimbluelib": "0.49.1",

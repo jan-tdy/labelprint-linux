@@ -1,20 +1,18 @@
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const getDate = (): string => {
-  const date = new Date();
-  const fmt = (n: number) => (n > 9 ? n : `0${n}`);
-  return `${date.getFullYear()}-${fmt(date.getMonth() + 1)}-${fmt(date.getDate())}`;
-};
+// The built bundle is committed to git, so it must be reproducible: no timestamps unless BUILD_DATE is given.
+const pkg = JSON.parse(readFileSync(resolve(__dirname, "package.json"), "utf-8")) as { version: string };
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [svelte()],
   define: {
-    __APP_VERSION__: JSON.stringify(process.env.COMMIT_TAG),
-    __APP_COMMIT__: JSON.stringify(process.env.COMMIT_HASH),
-    __BUILD_DATE__: JSON.stringify(getDate()),
+    __APP_VERSION__: JSON.stringify(process.env.COMMIT_TAG ?? pkg.version),
+    __APP_COMMIT__: JSON.stringify(process.env.COMMIT_HASH ?? ""),
+    __BUILD_DATE__: JSON.stringify(process.env.BUILD_DATE ?? ""),
   },
   optimizeDeps: {
     include: ["@mmote/niimbluelib"], // Fix browser error when using `npm link @mmote/niimbluelib`
@@ -26,6 +24,8 @@ export default defineConfig({
     },
   },
   build: {
+    // QtWebEngine shipped by distro packages can be as old as Chromium 102
+    target: "chrome102",
     rollupOptions: {
       output: {
         manualChunks: (id: string) => {
@@ -36,11 +36,6 @@ export default defineConfig({
           if (id.includes("node_modules")) {
             if (id.includes("fabric")) {
               return "lib.2.fabric";
-            } else if (
-              id.includes("@capacitor/filesystem") ||
-              id.includes("@capacitor/share")
-            ) {
-              return "lib.2.cap";
             } else if (id.includes("zod")) {
               return "lib.2.zod";
             } else if (id.includes("@mmote/niimbluelib")) {

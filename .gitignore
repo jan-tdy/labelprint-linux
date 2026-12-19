@@ -3,3 +3,9 @@
 /node_modules
 .idea
 CLAUDE.md
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
