@@ -6,7 +6,7 @@ import asyncio
 import concurrent.futures
 from typing import Any, Callable, Optional
 
-from . import util
+from . import deps, util
 from .aioloop import AsyncLoop
 from .util import BleDeviceInfo, TransportError
 
@@ -17,7 +17,7 @@ def _import_bleak() -> Any:
     try:
         import bleak
     except ImportError as e:
-        raise TransportError("Bluetooth LE needs the 'bleak' package (pip install bleak).") from e
+        raise TransportError(f"Bluetooth LE needs the 'bleak' package. {deps.install_hint('bleak')}") from e
     return bleak
 
 

@@ -40,21 +40,27 @@ Requirements: Linux, Python 3.10+, and for printing a working BlueZ stack (Bluet
 
 [Jadiv Code Master](https://github.com/jan-tdy/codemaster) is a desktop app store that lists every jan-tdy repository
 containing a `codemaster-metadata.json`. This repository has one, so **NiimBlue Linux** shows up in its Store
-(category *Utilities*). Code Master fetches the app with git, installs its dependencies (apt first, pip as fallback),
-adds it to your application menu and updates it when new commits land on the branch.
+(category *Utilities*). Code Master fetches the app with git and adds it to your application menu; the app itself checks and installs
+its Python packages on first start (see below) and updates it when new commits land on the branch.
 
 ### Manually
 
 ```bash
 git clone https://github.com/jan-tdy/labelprint-linux.git
 cd labelprint-linux
-python3 -m pip install --user -r requirements.txt
 python3 main.py
 ```
 
-Package names vary by distribution; pip works everywhere. If you prefer distro packages, the Debian/Ubuntu 24.04 names
-are `python3-pyqt6`, `python3-pyqt6.qtwebengine`, `python3-pyqt6.qtwebchannel`, `python3-pyqt6.qtsvg`, `python3-bleak`
-and `python3-serial`. The shell is tested with PyQt6-WebEngine 6.6 and 6.12; older Qt (e.g. Debian 12's 6.4) may work but is not tested.
+On first start the app checks its Python packages. If something is missing it shows a dialog that installs it with apt
+(Debian/Ubuntu family) or into a private virtual environment in `~/.local/share/niimblue-linux/venv` (any distribution;
+plain `pip install --user` is refused on systems with an externally managed Python, PEP 668). To install the distro
+packages yourself on Debian/Ubuntu:
+
+```bash
+sudo apt install python3-pyqt6 python3-pyqt6.qtwebengine python3-pyqt6.qtwebchannel python3-pyqt6.qtsvg python3-bleak python3-serial
+```
+
+The shell is tested with PyQt6-WebEngine 6.6 and 6.12; older Qt (e.g. Debian 12's 6.4) may work but is not tested.
 
 Known limitation: printing to an ordinary system printer (the editor's `window.print()` path) is not wired up yet. Label
 printing to NIIMBOT printers, PNG/JSON export and all file dialogs work.
