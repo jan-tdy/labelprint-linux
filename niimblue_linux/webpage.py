@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
-from PyQt6.QtCore import QBuffer, QByteArray, QFile, QIODevice, QTimer, QUrl
+from PyQt6.QtCore import QBuffer, QByteArray, QFile, QIODevice, QTimer, QUrl, pyqtSignal
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWebChannel import QWebChannel
 from PyQt6.QtWebEngineCore import (
@@ -92,6 +92,44 @@ def bridge_script() -> QWebEngineScript:
     return script
 
 
+# Runs in every sub-frame (not the top frame). The editor prints through a hidden ``<iframe srcdoc>`` and removes it in
+# ``onafterprint``, which fires as soon as ``print()`` returns - i.e. BEFORE QtWebEngine tells Python that printing was
+# requested. So the frame's document is copied into the top window right before the call; ``take_print_snapshot()``
+# collects it. The doctype is kept so the helper page lays out exactly like the original (standards vs quirks mode).
+_PRINT_HOOK_JS = """
+;(function () {
+  if (window === window.top || window.__niimblueFramePrintHook) return;
+  window.__niimblueFramePrintHook = true;
+  var original = window.print;
+  window.print = function () {
+    try {
+      var dt = document.doctype ? new XMLSerializer().serializeToString(document.doctype) : '';
+      window.top.__niimblueFramePrint = dt + document.documentElement.outerHTML;
+    } catch (e) { /* cross-origin top: nothing to hand over */ }
+    return original.apply(this, arguments);
+  };
+})();
+"""
+
+_TAKE_PRINT_SNAPSHOT_JS = """
+(function () {
+  var s = window.__niimblueFramePrint;
+  window.__niimblueFramePrint = null;
+  return typeof s === 'string' ? s : null;
+})()
+"""
+
+
+def print_hook_script() -> QWebEngineScript:
+    script = QWebEngineScript()
+    script.setName("niimblue-print-hook")
+    script.setSourceCode(_PRINT_HOOK_JS)
+    script.setInjectionPoint(QWebEngineScript.InjectionPoint.DocumentCreation)
+    script.setWorldId(QWebEngineScript.ScriptWorldId.MainWorld)
+    script.setRunsOnSubFrames(True)
+    return script
+
+
 def configure_profile(profile: QWebEngineProfile, data_dir: Path, cache_dir: Path, handler: AssetHandler) -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -100,6 +138,7 @@ def configure_profile(profile: QWebEngineProfile, data_dir: Path, cache_dir: Pat
     profile.setPersistentCookiesPolicy(QWebEngineProfile.PersistentCookiesPolicy.AllowPersistentCookies)
     profile.installUrlSchemeHandler(util.SCHEME.encode(), handler)
     profile.scripts().insert(bridge_script())
+    profile.scripts().insert(print_hook_script())
     s = profile.settings()
     s.setAttribute(QWebEngineSettings.WebAttribute.LocalStorageEnabled, True)
     s.setAttribute(QWebEngineSettings.WebAttribute.JavascriptCanAccessClipboard, True)
@@ -122,6 +161,9 @@ class _ExternalPage(QWebEnginePage):
 
 
 class AppPage(QWebEnginePage):
+    #: ``util.PrintRequest`` - one emission per ``window.print()``, whichever Qt signal reported it
+    print_requested = pyqtSignal(object)
+
     def __init__(
         self,
         profile: QWebEngineProfile,
@@ -133,6 +175,7 @@ class AppPage(QWebEnginePage):
         self._allowed = tuple(allowed_origins)
         self._log_console = log_console
         self._wire_permissions()
+        self._wire_printing()
 
     def acceptNavigationRequest(self, url: QUrl, nav_type: Any, is_main_frame: bool) -> bool:
         decision = util.navigation_decision(url.toString(), self._allowed, is_main_frame)
@@ -175,6 +218,29 @@ class AppPage(QWebEnginePage):
                 self.setFeaturePermission(origin, feature, policy)
 
             self.featurePermissionRequested.connect(on_feature)
+
+    # -- window.print()
+    def _wire_printing(self) -> None:
+        # Qt 6.0+: main frame (and, before 6.8, every frame - the caller is unknown).
+        self.printRequested.connect(lambda: self.print_requested.emit(util.PrintRequest()))
+        by_frame = getattr(self, "printRequestedByFrame", None)  # Qt >= 6.8: sub-frames report only through this one
+        if by_frame is not None:
+            by_frame.connect(self._on_print_requested_by_frame)
+
+    def _on_print_requested_by_frame(self, frame: Any) -> None:
+        try:
+            known = bool(frame.isValid())  # the iframe may already be gone
+            request = util.PrintRequest(
+                is_main_frame=bool(frame.isMainFrame()) if known else None,
+                frame_url=frame.url().toString() if known else "",
+            )
+        except Exception:  # noqa: BLE001 - a half-dead frame must not lose the print request
+            request = util.PrintRequest()
+        self.print_requested.emit(request)
+
+    def take_print_snapshot(self, callback: Any) -> None:
+        """Hand ``callback`` the document of the sub-frame that last called ``window.print()`` (``str`` or ``None``)."""
+        self.runJavaScript(_TAKE_PRINT_SNAPSHOT_JS, callback)
 
 
 def attach_channel(page: QWebEnginePage, bridge: Any) -> QWebChannel:

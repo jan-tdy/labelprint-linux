@@ -4,6 +4,7 @@
 * Use the private virtual environment automatically when the system Python lacks packages.
 * Drop `requirements` from `codemaster-metadata.json`: Code Master guessed wrong apt names (`python3-pyqt6-webengine`, `python3-pyserial`).
 * `main.py --version` works without Qt.
+* Printing with the OS printer (`window.print()`) opens the system print dialog (printer or PDF file) instead of doing nothing.
 
 # 2026.10.1-linux.1
 

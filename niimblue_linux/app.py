@@ -15,7 +15,7 @@ from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineProfile
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
 
-from . import APP_NAME, APP_TITLE, deps, util, webpage
+from . import APP_NAME, APP_TITLE, deps, printing, util, webpage
 from .bridge import Bridge
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -150,6 +150,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     window = MainWindow(page, settings)
     bridge.set_parent_widget(lambda: window)
     profile.downloadRequested.connect(window.on_download)
+    print_controller = printing.PrintController(window, page, profile)  # window.print() -> QPrintDialog
+    app.aboutToQuit.connect(print_controller.shutdown)
     app.aboutToQuit.connect(bridge.shutdown)
 
     if args.smoke_test:
@@ -165,5 +167,5 @@ def main(argv: Optional[list[str]] = None) -> int:
     window.view.setPage(None)
     sip.delete(page)
     sip.delete(window)
-    del page, window, handler, profile
+    del page, window, handler, profile, print_controller
     return code

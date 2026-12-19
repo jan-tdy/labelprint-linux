@@ -206,6 +206,105 @@ def navigation_decision(url: str, allowed_origins: Iterable[str] = (), is_main_f
     return "block"
 
 
+# --------------------------------------------------------------------------- printing (window.print())
+
+PRINT_COALESCE_MS = 50  # both print signals of one window.print() call are folded into one job
+PRINT_TIMEOUT_MS = 120_000  # give up on a job whose printFinished() never arrives
+
+
+@dataclass(frozen=True)
+class PrintRequest:
+    """One ``window.print()`` call, as far as QtWebEngine tells us.
+
+    Measured behaviour for a call made inside the editor's hidden ``<iframe srcdoc>``:
+
+    * Qt 6.6 / 6.7: ``QWebEnginePage.printRequested()`` only - no hint which frame asked.
+    * Qt 6.8+: ``QWebEnginePage.printRequestedByFrame(QWebEngineFrame)`` only (``isMainFrame()`` is False, url
+      ``about:srcdoc``); ``printRequested()`` is then reserved for the main frame.
+
+    ``is_main_frame`` is therefore ``None`` ("unknown") unless a by-frame signal said otherwise.
+    """
+
+    is_main_frame: Optional[bool] = None
+    frame_url: str = ""
+
+
+def merge_print_requests(pending: Optional[PrintRequest], new: PrintRequest) -> PrintRequest:
+    """Fold a second report of the same ``window.print()`` into the first; keep the more informative one."""
+    if pending is None:
+        return new
+    if pending.is_main_frame is None and new.is_main_frame is not None:
+        return new
+    return pending
+
+
+@dataclass(frozen=True)
+class PrintPlan:
+    """What to do with a print request: ``html`` (print a captured document), ``page`` or ``error``."""
+
+    action: str
+    html: str = ""
+    message: str = ""
+
+
+def plan_print(request: PrintRequest, snapshot_html: Optional[str]) -> PrintPlan:
+    """Decide what to print.
+
+    ``snapshot_html`` is the document of the *sub-frame* that called ``window.print()``, captured by the page-side hook
+    right before the call (the editor removes its hidden iframe in ``onafterprint``, which fires before we are told).
+    A main-frame request prints the live page itself; a sub-frame request without a snapshot cannot be honoured, because
+    ``QWebEngineView.print()`` would print the whole editor UI instead of the label.
+    """
+    if request.is_main_frame is True:
+        return PrintPlan("page")
+    if snapshot_html:
+        return PrintPlan("html", html=snapshot_html)
+    if request.is_main_frame is False:
+        return PrintPlan(
+            "error",
+            message="The page asked to print from an embedded frame, but its content could not be captured.",
+        )
+    return PrintPlan("page")
+
+
+def dialog_accepted(result: Any) -> bool:
+    """``QDialog.exec()`` returns an int in PyQt6 but a ``DialogCode`` enum elsewhere; accept both."""
+    return getattr(result, "value", result) == 1
+
+
+def print_error_text(stage: str, detail: str = "") -> str:
+    """Text for the error box. ``stage`` is one of ``setup``, ``dialog``, ``load``, ``print``, ``timeout``."""
+    detail = (detail or "").strip()
+    headline = {
+        "setup": "Printing is not available",
+        "dialog": "Could not open the print dialog",
+        "load": "Could not prepare the document for printing",
+        "print": "The print job failed",
+        "timeout": "The print job did not finish",
+    }.get(stage, "Printing failed")
+    return f"{headline}:\n{detail}" if detail else f"{headline}."
+
+
+class PrintGate:
+    """Single-flight guard: one print dialog / job at a time (``window.print()`` can be fired repeatedly)."""
+
+    def __init__(self) -> None:
+        self._busy = False
+
+    @property
+    def busy(self) -> bool:
+        return self._busy
+
+    def try_begin(self) -> bool:
+        if self._busy:
+            return False
+        self._busy = True
+        return True
+
+    def end(self) -> None:
+        self._busy = False
+
+
 # --------------------------------------------------------------------------- BLE
 
 
