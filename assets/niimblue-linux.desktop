@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=NiimBlue Linux
+GenericName=Label Designer
+Comment=Design and print labels on NIIMBOT printers
+Comment[sk]=Návrh a tlač štítkov na tlačiarňach NIIMBOT
+Exec=python3 "__INSTALL_DIR__/main.py"
+Path=__INSTALL_DIR__
+Icon=niimblue-linux
+Terminal=false
+Categories=Graphics;Utility;
+Keywords=niimbot;niimblue;label;printer;
+StartupNotify=true
+StartupWMClass=niimblue-linux

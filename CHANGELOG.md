@@ -1,3 +1,14 @@
+# 2026.10.1-linux.1
+
+Linux desktop fork of NiimBlue ([jan-tdy/labelprint-linux](https://github.com/jan-tdy/labelprint-linux)), based on upstream 2026.10.1.
+
+* Add Linux desktop shell (PyQt6 + QtWebEngine, `python3 main.py`) around the existing editor.
+* Add Bluetooth LE (bleak) and USB serial (pyserial) bridge, since the embedded browser has no Web Bluetooth / Web Serial.
+* Ship the editor as a prebuilt bundle in `niimblue_linux/www`; add GitHub Action that rebuilds it on pull requests.
+* Add `codemaster-metadata.json`, so the app is listed in Jadiv Code Master (id `niimblue-linux`).
+* Add `install-launcher.sh` for an application menu entry.
+* Remove the Windows (Tauri) and Android (Capacitor) standalone apps, Docker image, gitea workflows and web deployment.
+
 # 2026.10.1
 
 * Fix label options not open on disconnected printer

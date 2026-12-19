@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "publisher": "jan-tdy",
+  "repo": "labelprint-linux",
+  "homepage": "https://github.com/jan-tdy/labelprint-linux",
+  "apps": [
+    {
+      "id": "niimblue-linux",
+      "name": "NiimBlue Linux",
+      "tagline": "NIIMBOT label designer and printer for Linux (BLE / USB)",
+      "description": "A Linux desktop app for designing and printing labels on NIIMBOT printers over Bluetooth LE or USB. A fork of NiimBlue by MultiMote: the full label editor (text, barcodes, QR codes, images, templates, batch printing, print preview with dithering) running in a PyQt6 + QtWebEngine shell with native Bluetooth and USB-serial access.",
+      "category": "Utilities",
+      "version": "2026.10.1",
+      "author": "JapySoft TDY",
+      "icon": "assets/niimblue-linux.svg",
+      "subdir": ".",
+      "entrypoint": "main.py",
+      "run": "python3 main.py",
+      "requirements": "requirements.txt",
+      "update_method": "sync",
+      "maintained": true
+    }
+  ]
+}

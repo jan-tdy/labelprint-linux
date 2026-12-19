@@ -1,73 +1,88 @@
-> ## NOTE: This is jan-tdy's fork!
-> What is different here?
-> Well, this is a app for Linux
-
-<div align="center">
-
-[![logo](about/logo.svg)](https://niim.blue)
-
-# NIIMBOT printers webui
+# NiimBlue Linux
 
 ![ux](about/ux.png)
 
-Design and print labels right from your browser
+A Linux desktop app for designing labels and printing them on **NIIMBOT** printers over **Bluetooth LE** or **USB**.
 
-[FAQ](https://github.com/MultiMote/niimblue/wiki/Frequently-asked-questions) | [Discord](https://discord.gg/jXPAfZVd8a) | [Telegram](https://t.me/niimblue) |  [NIIMBOT Community Wiki](https://printers.niim.blue)
+> **Fork of [MultiMote/niimblue](https://github.com/MultiMote/niimblue)** (MIT). The label editor is NiimBlue's own Svelte
+> app; this fork replaces the browser/Windows/Android delivery with a native Linux shell (PyQt6 + QtWebEngine) and
+> bridges Bluetooth LE and USB serial from Python, because Web Bluetooth / Web Serial cannot be relied on inside an embedded Linux webview.
+> Windows, Android and web-deployment builds were removed from this fork. For those, use upstream.
 
-[NiimBlueLib](https://github.com/MultiMote/niimbluelib) is used for communication
-
-Deployments:
-
-[niim.blue](https://niim.blue) ![de](https://github.com/user-attachments/assets/07e72fdf-dd32-47a6-9071-43e77e9be7fa) main | [dev.niim.blue](https://dev.niim.blue) ![de](https://github.com/user-attachments/assets/07e72fdf-dd32-47a6-9071-43e77e9be7fa) dev | [2.niim.blue](https://2.niim.blue) ![ru](https://github.com/user-attachments/assets/b85647b0-4fb3-4b39-9da0-c31ec171067c) main
-
-Give thanks:
-
-[Boosty](https://boosty.to/multimote) | [Lava](https://app.lava.top/mithriss_art?tabId=donate) (less fees)
-
-
-</div>
+Printer communication is done by [NiimBlueLib](https://github.com/MultiMote/niimbluelib), which implements the
+[NIIMBOT protocol](https://printers.niim.blue/interfacing/proto/).
 
 ## Features
 
-* Privacy first! This application works completely offline (at browser side) and does not send any data (except for downloading application files and importing ZPL labels). Label data is stored in your browser.
-* Support for both Bluetooth and USB connections.
-* Rich label editor. Label saving, import/export.
-* Print preview. You can see how your label will look like after post-processing. Several post-processing algorithms are available.
-* [Standalone apps](https://github.com/MultiMote/niimblue/releases):
-    - Android (Capacitor based)
-    - Windows (Tauri based, uses Edge backed)
-* Most complete implementation of [NIIMBOT protocol](https://printers.niim.blue/interfacing/proto/).
+* Everything stays local. Label data is stored in the app's own profile, nothing is uploaded (apart from importing ZPL labels, which uses an external converter, as upstream does).
+* Rich label editor: text, shapes, images, barcodes, QR codes, ArUco markers, PDF import. Save/load and import/export of labels and templates.
+* Templating and dynamic data (CSV import, batch printing).
+* Print preview showing the label after post-processing; several dithering / threshold algorithms and print task versions.
+* Bluetooth LE (via BlueZ) and USB serial connections, with a native device chooser.
+* Menu entry via `./install-launcher.sh` and installation/updates through [Jadiv Code Master](https://github.com/jan-tdy/codemaster).
 
-You can see more complete list of implemented and planned features [on the Wiki](https://github.com/MultiMote/niimblue/wiki#features).
-
-Demonstration video:
-
-[![demo video](https://img.youtube.com/vi/u8QX-5e3W_A/mqdefault.jpg)](https://www.youtube.com/watch?v=u8QX-5e3W_A)
+See the upstream [wiki](https://github.com/MultiMote/niimblue/wiki#features) for the full editor feature list.
 
 ## Supported printers
 
-There is no exact list of supported models in this project. This project aims to support the maximum number of models.
+There is no exact list of supported models. The project aims to support as many NIIMBOT models as possible, but
+which models work through this Linux shell has not been verified model by model. See the list of models tested by upstream
+[here](https://github.com/MultiMote/niimbluelib/issues/1).
 
-You can check [a list of tested models here](https://github.com/MultiMote/niimbluelib/issues/1). If you own other model, please write a comment.
+If your printer does not print, try a different print task version in the print preview dialog and lock it with the
+"Lock" button. If it still fails, please make a [packet dump](https://github.com/MultiMote/niimblue/wiki/Making-packet-capture) of a print with the official app.
 
-If your (new) printer model does not print, please make a [packet dump](https://github.com/MultiMote/niimblue/wiki/Making-packet-capture) of print with official application.
+## Install
 
-> [!NOTE]
-> If you have printing problems, try different print task versions in print preview dialog. Make if default by pressing "Lock" button.
+Requirements: Linux, Python 3.10+, and for printing a working BlueZ stack (Bluetooth) or a USB cable.
 
+### With Jadiv Code Master (recommended)
 
-## Supported browsers
+[Jadiv Code Master](https://github.com/jan-tdy/codemaster) is a desktop app store that lists every jan-tdy repository
+containing a `codemaster-metadata.json`. This repository has one, so **NiimBlue Linux** shows up in its Store
+(category *Utilities*). Code Master fetches the app with git, installs its dependencies (apt first, pip as fallback),
+adds it to your application menu and updates it when new commits land on the branch.
 
-Your browser must support Web Bluetooth API: [supported browsers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API#browser_compatibility).
+### Manually
 
-For serial communication: [supported browsers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Serial_API#browser_compatibility).
+```bash
+git clone https://github.com/jan-tdy/labelprint-linux.git
+cd labelprint-linux
+python3 -m pip install --user -r requirements.txt
+python3 main.py
+```
 
-Modern Chrome-based browsers should usually work.
+Package names vary by distribution; pip works everywhere. If you prefer distro packages, the Debian/Ubuntu 24.04 names
+are `python3-pyqt6`, `python3-pyqt6.qtwebengine`, `python3-pyqt6.qtwebchannel`, `python3-pyqt6.qtsvg`, `python3-bleak`
+and `python3-serial`. The shell is tested with PyQt6-WebEngine 6.6 and 6.12; older Qt (e.g. Debian 12's 6.4) may work but is not tested.
 
-In some systems you need to enable Chrome `Web Bluetooth` or `Experimental Web Platform Features` (navigate to `chrome://flags`).
+Known limitation: printing to an ordinary system printer (the editor's `window.print()` path) is not wired up yet. Label
+printing to NIIMBOT printers, PNG/JSON export and all file dialogs work.
 
-Safari: while, this browser has no native `Web Bluetooth`, there is [beacio extension](https://beacio.com/) that enables Web Bluetooth under Safari.
-Setup details available [here](https://beacio.com/setup).
+To add a launcher to your application menu (and remove it again):
+
+```bash
+./install-launcher.sh
+./install-launcher.sh --uninstall
+```
+
+The editor is shipped prebuilt in `niimblue_linux/www/`, so Node.js is **not** needed to run the app.
+
+### Bluetooth
+
+BlueZ must be running and the adapter powered on:
+
+```bash
+bluetoothctl power on
+```
+
+### USB
+
+Serial devices (`/dev/ttyACM*`, `/dev/ttyUSB*`) are usually owned by the `dialout` group. Add yourself and log in again:
+
+```bash
+sudo usermod -aG dialout $USER
+```
 
 ## Images
 
@@ -76,7 +91,7 @@ Images may be outdated.
 ![ui](about/ui.png)
 
 <details>
-<summary>⬇ More images ⬇</summary>
+<summary>More images</summary>
 
 Label properties:
 
@@ -109,60 +124,51 @@ In real life:
 ![printed_d110](about/printed_d110.jpg)
 </details>
 
-
 ## Development
 
-### Launching development server
+Layout: the editor is a Svelte 5 + Vite project at the repository root (`src/`); the Linux shell is the Python package
+`niimblue_linux/` started by `main.py`, which loads the prebuilt editor from `niimblue_linux/www/`.
 
-Skip steps you have done.
+Editor (needs [Node.js](https://nodejs.org)):
 
-1. Install [git](https://git-scm.com)
+```bash
+npm ci
+npm run dev          # browser dev server; Chromium-based browsers have Web Bluetooth / Web Serial
+npm run dev-check    # type check, then dev server
+npm run lint
+npm run build:app    # rebuild the committed bundle in niimblue_linux/www
+```
 
-2. Install [nodejs](https://nodejs.org)
+Pull requests normally don't need a manual `build:app`: the **Build bundle** GitHub Action rebuilds
+`niimblue_linux/www` for every PR and pushes a `chore: rebuild bundle` commit to the PR branch (for PRs from forks
+it fails if the committed bundle is stale, since it cannot push there).
 
-3. Clone repository
+Run the Linux shell against the dev server (hot reload, with the BLE/USB bridge):
 
-    ```bash
-    git clone https://github.com/MultiMote/niimblue.git
-    ```
+```bash
+npm run dev
+NIIMBLUE_DEV_URL=http://localhost:5173 python3 main.py
+```
 
-4. Install dependencies
+Tests and a headless smoke test of the shell:
 
-    ```bash
-    npm i
-    ```
+```bash
+python3 -m pip install -r requirements.txt -r requirements-dev.txt
+python3 -m pytest tests/
+QT_QPA_PLATFORM=offscreen QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox --disable-gpu" python3 main.py --smoke-test
+```
 
-5. Run dev server
+How the shell talks to the printer: Qt WebEngine has no Web Bluetooth / Web Serial, so `niimblue_linux/` injects a Qt
+WebChannel object as `window.__niimblueBridgeReady`. The editor's `NiimbotDesktopClient` (`src/utils/desktop_bridge.ts`)
+moves the raw NIIMBOT packets through it; Python (`bleak` for Bluetooth LE, `pyserial` for USB) owns the actual link and
+shows the native device chooser. In a normal browser the bridge does not exist and the editor falls back to Web
+Bluetooth / Web Serial, so `npm run dev` keeps working.
 
-    Check code and run:
+Useful switches for the shell: `--debug` prints the page's console output, `--dev-url` / `NIIMBLUE_DEV_URL` loads a dev
+server, `NIIMBLUE_WWW_DIR` serves a different bundle directory, `NIIMBLUE_DATA_DIR` moves the profile
+(default `~/.local/share/niimblue-linux`, where saved labels live).
 
-    ```bash
-    npm run dev-check
-    ```
-
-    Or just run:
-
-    ```bash
-    npm run dev
-    ```
-
-### Deployment
-
-Here are some options. HTTPS is required for non-localhost deployments.
-
-#### Serving static files
-
-To get static files run `npm run build` (result builds to `dist`) or download `niimblue-dist.zip` from [Releases](https://github.com/MultiMote/niimblue/releases).
-
-#### Using Docker Image
-
-Follow the instructions in the [wiki](https://github.com/MultiMote/niimblue/wiki/Running-own-instance-with-Docker).
-
-### IDE setup
-
-Project uses path aliases.
-
-VSCode (settings.json):
+The project uses path aliases. VSCode (`settings.json`):
 
 ```json
 {
@@ -171,6 +177,7 @@ VSCode (settings.json):
 }
 ```
 
-## Translations (click to contribute)
+## License and credits
 
-[![translation](https://weblate.mmote.ru/widget/niimblue/web/multi-auto.svg)](https://weblate.mmote.ru/engage/niimblue/)
+[MIT](LICENSE). Copyright (c) 2024 MultiMote (NiimBlue), Copyright (c) 2026 JapySoft TDY (Linux fork).
+Printer protocol implementation: [NiimBlueLib](https://github.com/MultiMote/niimbluelib) by MultiMote.

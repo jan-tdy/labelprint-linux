@@ -1,0 +1,91 @@
+name: Build bundle
+
+# The desktop app ships a prebuilt copy of the Svelte editor in niimblue_linux/www
+# (Jadiv Code Master has no build step). This workflow rebuilds it for every pull
+# request and commits the result back to the PR branch, so main always carries a
+# fresh bundle once the PR is merged.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-bundle-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    env:
+      BUNDLE_DIR: niimblue_linux/www
+      # Branch/repository that are checked out and (for same-repo PRs) pushed to.
+      HEAD_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Skip our own bundle commits
+        id: guard
+        run: |
+          if git log -1 --format=%B | grep -qi 'rebuild bundle'; then
+            echo "Head commit is a bundle rebuild, nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.guard.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Type check
+        if: steps.guard.outputs.skip != 'true'
+        run: npm run sv-check
+
+      - name: Build bundle
+        if: steps.guard.outputs.skip != 'true'
+        run: npm run build:app
+
+      - name: Detect bundle changes
+        if: steps.guard.outputs.skip != 'true'
+        id: diff
+        run: |
+          git add -A -- "$BUNDLE_DIR"
+          if git diff --cached --quiet -- "$BUNDLE_DIR"; then
+            echo "Committed bundle is up to date."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git diff --cached --stat -- "$BUNDLE_DIR" | tail -n 5
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit rebuilt bundle to the PR branch
+        if: steps.guard.outputs.skip != 'true' && steps.diff.outputs.changed == 'true' && env.HEAD_REPO == github.repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: rebuild bundle [skip ci]"
+          git push origin "HEAD:refs/heads/${HEAD_REF}"
+
+      - name: Fail on stale bundle in a fork PR
+        if: steps.guard.outputs.skip != 'true' && steps.diff.outputs.changed == 'true' && env.HEAD_REPO != github.repository
+        run: |
+          echo "::error::The committed bundle in ${BUNDLE_DIR} is stale. This workflow cannot push to a fork. Run 'npm ci && npm run build:app' and commit ${BUNDLE_DIR}."
+          exit 1
