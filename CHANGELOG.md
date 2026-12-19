@@ -1,3 +1,11 @@
+# 2026.10.1-linux.2
+
+* Check Python packages on start and offer to install them (apt via pkexec on Debian/Ubuntu, or a private virtual environment), instead of failing with a pip hint that PEP 668 systems refuse.
+* Use the private virtual environment automatically when the system Python lacks packages.
+* Drop `requirements` from `codemaster-metadata.json`: Code Master guessed wrong apt names (`python3-pyqt6-webengine`, `python3-pyserial`).
+* `main.py --version` works without Qt.
+* Printing with the OS printer (`window.print()`) opens the system print dialog (printer or PDF file) instead of doing nothing.
+
 # 2026.10.1-linux.1
 
 Linux desktop fork of NiimBlue ([jan-tdy/labelprint-linux](https://github.com/jan-tdy/labelprint-linux)), based on upstream 2026.10.1.
@@ -7,7 +15,6 @@ Linux desktop fork of NiimBlue ([jan-tdy/labelprint-linux](https://github.com/ja
 * Ship the editor as a prebuilt bundle in `niimblue_linux/www`; add GitHub Action that rebuilds it on pull requests.
 * Add `codemaster-metadata.json`, so the app is listed in Jadiv Code Master (id `niimblue-linux`).
 * Add `install-launcher.sh` for an application menu entry.
-* Printing with the OS printer (`window.print()`) opens the system print dialog (printer or PDF file) instead of doing nothing.
 * Remove the Windows (Tauri) and Android (Capacitor) standalone apps, Docker image, gitea workflows and web deployment.
 
 # 2026.10.1

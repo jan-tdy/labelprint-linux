@@ -15,7 +15,7 @@ from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEngineProfile
 from PyQt6.QtWebEngineWidgets import QWebEngineView
 from PyQt6.QtWidgets import QApplication, QFileDialog, QMainWindow, QMessageBox
 
-from . import APP_NAME, APP_TITLE, printing, util, webpage
+from . import APP_NAME, APP_TITLE, deps, printing, util, webpage
 from .bridge import Bridge
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -24,11 +24,7 @@ BUILD_HINT = "Web bundle not found. Build it first:  npm ci && npm run build:app
 
 
 def data_dir() -> Path:
-    env = os.environ.get("NIIMBLUE_DATA_DIR")
-    if env:
-        return Path(env)
-    base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
-    return Path(base) / APP_NAME
+    return deps.data_dir()
 
 
 def cache_dir() -> Path:

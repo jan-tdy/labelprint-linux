@@ -6,7 +6,7 @@ import concurrent.futures
 import threading
 from typing import Any, Callable, Optional
 
-from . import util
+from . import deps, util
 from .util import SerialPortInfo, TransportError
 
 BAUD_RATE = 115200  # same as the Web Serial client
@@ -16,7 +16,7 @@ def _import_serial() -> Any:
     try:
         import serial
     except ImportError as e:
-        raise TransportError("USB serial needs the 'pyserial' package (pip install pyserial).") from e
+        raise TransportError(f"USB serial needs the 'pyserial' package. {deps.install_hint('serial')}") from e
     return serial
 
 
