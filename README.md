@@ -1,3 +1,7 @@
+> ## NOTE: This is jan-tdy's fork!
+> What is different here?
+> Well, this is a app for Linux
+
 <div align="center">
 
 [![logo](about/logo.svg)](https://niim.blue)
